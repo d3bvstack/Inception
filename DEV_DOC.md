@@ -267,7 +267,7 @@ Because MariaDB loads files in that directory, the `99-` prefix ensures these va
 
 #### Template rendering model
 
-`php-fpm.conf.tmpl` is rendered into `/etc/php/${PHP_FPM_VERSION}/fpm/php-fpm.conf`.
+`php-fpm.conf.tmpl` is rendered into `/etc/php${PHP_FPM_VERSION_EXEC}/php-fpm.conf`.
 
 Substituted variable:
 
@@ -289,7 +289,7 @@ Substituted variable:
    - Install and activate `twentytwentythree` theme.
    - Create a static front page and set it as homepage.
 6. Set ownership of `${WP_WEBROOT}` to `www-data:www-data`.
-7. `exec php-fpm${PHP_FPM_VERSION} -F`; fallback to `php-fpm` if needed.
+7. `exec php-fpm${PHP_FPM_VERSION_EXEC} -F`; fallback to `php-fpm` if needed.
 
 ## Make Targets
 

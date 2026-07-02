@@ -1,7 +1,6 @@
-#!/bin/bash
+#!/bin/sh
 set -euo pipefail
 
-# Paths
 NGINX_CONF=/nginx-docker/conf/nginx.conf
 NGINX_CONF_TARGET=/etc/nginx/nginx.conf
 
@@ -16,17 +15,23 @@ else
     exit 1
 fi
 
-TEMPLATE=/nginx-docker/conf/server.conf.tmpl
-TARGET_DIR=/etc/nginx/conf.d
+# On standard Alpine Nginx, custom virtual hosts must go in /etc/nginx/http.d/
+TARGET_DIR=/etc/nginx/http.d
 TARGET_CONF="$TARGET_DIR/$DOMAIN_NAME.conf"
 
+# Alpine creates a default site config at /etc/nginx/http.d/default.conf.
+# This default site listens on port 80 and will clash with custom ports
+if [ -f "$TARGET_DIR/default.conf" ]; then
+    echo "Removing default Alpine Nginx config..."
+    rm -f "$TARGET_DIR/default.conf"
+fi
+
+TEMPLATE=/nginx-docker/conf/server.conf.tmpl
+
 # Substitute only the intended environment variables in the template (if present).
-# Using a variable list prevents envsubst from replacing nginx variables like
-# $base, $uri, $args, $fastcgi_script_name, etc.
 if [ -f "$TEMPLATE" ]; then
     echo "Config template \"$TEMPLATE\" found"
     echo "Generating config file \"$TARGET_CONF\""
-    # Only substitute these environment variables. Adjust list if you add more.
     envsubst '\${DOMAIN_NAME} \${NGINX_LISTEN_PORT} \${NGINX_HOST_PORT} \${CERT_NAME} \${KEY_NAME} \${CERT_PATH} \${KEY_PATH} \${WEB_DATA} \${WP_CONTAINER_NAME} \${PHPFPM_HOST} \${PHPFPM_LISTEN_PORT}' < "$TEMPLATE" > "$TARGET_CONF"
     rm -rf "$TEMPLATE"
 else
@@ -48,4 +53,5 @@ else
     exit 1
 fi
 
-exec /usr/sbin/nginx
+# Run Nginx in the foreground
+exec /usr/sbin/nginx -g "daemon off;"

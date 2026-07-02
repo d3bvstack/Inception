@@ -1,7 +1,6 @@
-#!/bin/bash
+#!/bin/sh
 set -euo pipefail
 
-# Defaults
 WP_CMD="/usr/local/bin/wp"
 WWW_USER="${WWW_USER:-www-data}"
 WWW_GROUP="${WWW_GROUP:-$WWW_USER}"
@@ -15,9 +14,11 @@ WP_USER=$(cat /run/secrets/wp_user_username)
 WP_ADMIN_MAIL=$(cat /run/secrets/wp_admin_mail)
 WP_USER_MAIL=$(cat /run/secrets/wp_user_mail)
 
-# Apply templated php-fpm.conf if present
+PHP_VERSION_EXEC=$(echo "${PHP_FPM_VERSION_EXEC}" | tr -d '.')
+
+# Apply templated php-fpm.conf
 PHP_FPM_CONF="/wordpress-php-docker/conf/php-fpm.conf.tmpl"
-TARGET_PHP_FPM="/etc/php/${PHP_FPM_VERSION}/fpm/php-fpm.conf"
+TARGET_PHP_FPM="/etc/php${PHP_VERSION_EXEC}/php-fpm.conf"
 if [ -f "$PHP_FPM_CONF" ]; then
 	echo "Config template \"$PHP_FPM_CONF\" found"
 	echo "Generating config file \"$TARGET_PHP_FPM\""
@@ -49,7 +50,7 @@ main() {
 	mkdir -p "$WP_WEBROOT"
 	chown -R "$WWW_USER":"$WWW_GROUP" "$WP_WEBROOT"
 
-	# Download core files only if not already present
+	# Download core files only if not present
 	if [ ! -f "${WP_WEBROOT}/wp-load.php" ]; then
 		echo "Downloading WordPress ($WP_VERSION)"
 		if [ "$WP_VERSION" = "latest" ]; then
@@ -93,9 +94,9 @@ main() {
 
 main "$@"
 
-if command -v "php-fpm${PHP_FPM_VERSION}" >/dev/null 2>&1; then
-	echo "Starting php-fpm${PHP_FPM_VERSION} in foreground"
-	exec "php-fpm${PHP_FPM_VERSION}" -F
+if command -v "php-fpm${PHP_VERSION_EXEC}" >/dev/null 2>&1; then
+	echo "Starting php-fpm${PHP_VERSION_EXEC} in foreground"
+	exec "php-fpm${PHP_VERSION_EXEC}" -F
 elif command -v php-fpm >/dev/null 2>&1; then
 	echo "Starting php-fpm in foreground"
 	exec php-fpm -F

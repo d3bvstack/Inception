@@ -1,9 +1,15 @@
-#!/bin/bash
+#!/bin/sh
 set -euo pipefail
+
+if [ ! -d "/run/mysqld" ]; then
+    echo "Creating /run/mysqld..."
+    mkdir -p /run/mysqld
+fi
+chown -R mysql:mysql /run/mysqld
 
 # Paths
 TEMPLATE=/mariadb-docker/conf/my.cnf.tmpl
-TARGET_DIR=/etc/mysql/mariadb.conf.d
+TARGET_DIR=/etc/my.cnf.d/
 TARGET_CONF="$TARGET_DIR/99-custom.cnf"
 
 MYSQL_ROOT_PASSWORD=$(cat /run/secrets/mysql_root_password)
@@ -37,8 +43,16 @@ else
     echo "MariaDB data directory already exists, skipping mariadb-install-db"
 fi
 
+
+# Alpine puts mariadbd in /usr/bin/ instead of /usr/sbin/
+MARIADBD_BIN="/usr/bin/mariadbd"
+if [ ! -f "$MARIADBD_BIN" ]; then
+    # Some older Alpine packages use mysqld name
+    MARIADBD_BIN="/usr/bin/mysqld"
+fi
+
 # Start server with mysql server and no networking on background and save process id
-/usr/sbin/mariadbd \
+"$MARIADBD_BIN" \
     --user=mysql \
     --datadir=/var/lib/mysql \
     --skip-networking > /var/log/mariadb_startup.log 2>&1 &
@@ -95,4 +109,4 @@ wait $pid
 
 # Start definitive MariaDB instance
 echo "Starting main MariaDB instane..."
-exec /usr/sbin/mariadbd --user=mysql --datadir=/var/lib/mysql
+exec "$MARIADBD_BIN" --user=mysql --datadir=/var/lib/mysql

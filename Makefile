@@ -78,7 +78,7 @@ config:
 clean:
 	@docker run --rm \
 	  -v "/home/$$USER/data:/mnt/data" \
-	  debian:12 sh -c "rm -rf /mnt/data/mariadb /mnt/data/wordpress"
+	  alpine:3.23 sh -c "rm -rf /mnt/data/mariadb /mnt/data/wordpress"
 	@ rm -rf /home/$$USER/data
 	$(CLEAN)
 
